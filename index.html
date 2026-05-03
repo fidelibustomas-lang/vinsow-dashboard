@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vinsow · Dashboard de Proyectos</title>
+  <style>
+    :root {
+      --bg-primary:   #0a0b0f;
+      --bg-secondary: #11131c;
+      --bg-card:      #191c2a;
+      --bg-card-h:    #1f2236;
+      --border:       #252840;
+      --border-l:     #313558;
+      --text:         #e2e5f0;
+      --text-2:       #8891b8;
+      --text-muted:   #505678;
+      --accent:       #6366f1;
+      --accent-l:     #818cf8;
+      --accent-glow:  rgba(99,102,241,.18);
+      --green:        #10b981;
+      --green-bg:     rgba(16,185,129,.1);
+      --green-bdr:    rgba(16,185,129,.28);
+      --yellow:       #f59e0b;
+      --yellow-bg:    rgba(245,158,11,.1);
+      --yellow-bdr:   rgba(245,158,11,.28);
+      --red:          #ef4444;
+      --red-bg:       rgba(239,68,68,.1);
+      --red-bdr:      rgba(239,68,68,.28);
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0}
+
+    body{
+      font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;
+      background:var(--bg-primary);
+      color:var(--text);
+      min-height:100vh;
+      line-height:1.5;
+    }
+
+    .hidden{display:none!important}
+
+    /* ── SETUP SCREEN ──────────────────────────────── */
+    #setup-screen{
+      display:flex;align-items:center;justify-content:center;
+      min-height:100vh;padding:24px;
+      background:radial-gradient(ellipse at 50% 20%,rgba(99,102,241,.07) 0%,transparent 65%);
+    }
+    .setup-card{
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:52px 44px;
+      width:100%;max-width:460px;
+      text-align:center;
+    }
+    .brand{font-size:26px;font-weight:700;color:var(--accent-l);letter-spacing:-.5px;margin-bottom:6px}
+    .brand span{color:var(--text-muted);font-weight:400}
+    .setup-card h1{font-size:20px;font-weight:600;margin-bottom:8px}
+    .setup-card>p{color:var(--text-2);font-size:14px;margin-bottom:32px}
+    .input-wrap{display:flex;flex-direction:column;gap:10px}
+    input.field{
+      background:var(--bg-secondary);
+      border:1px solid var(--border);
+      border-radius:10px;
+      padding:13px 16px;
+      color:var(--text);
+      font-size:14px;
+      font-family:'SF Mono',Consolas,monospace;
+      transition:border-color .2s,box-shadow .2s;
+      width:100%;
+    }
+    input.field:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+    input.field::placeholder{color:var(--text-muted)}
+    .btn-primary{
+      background:var(--accent);color:#fff;
+      border:none;border-radius:10px;
+      padding:13px 24px;font-size:15px;font-weight:600;
+      cursor:pointer;transition:all .2s;width:100%;
+    }
+    .btn-primary:hover{background:var(--accent-l);transform:translateY(-1px);box-shadow:0 8px 28px var(--accent-glow)}
+    .btn-primary:active{transform:translateY(0)}
+    .btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+    .hint{color:var(--text-muted);font-size:12px;margin-top:14px}
+
+    /* ── DASHBOARD SCREEN ──────────────────────────── */
+    #dashboard-screen{min-height:100vh}
+
+    header{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:14px 32px;
+      border-bottom:1px solid var(--border);
+      background:var(--bg-secondary);
+      position:sticky;top:0;z-index:100;
+    }
+    .h-left{display:flex;align-items:center;gap:14px}
+    .h-logo{font-size:17px;font-weight:700;color:var(--accent-l)}
+    .h-badge{
+      background:var(--accent-glow);
+      border:1px solid rgba(99,102,241,.3);
+      color:var(--accent-l);
+      font-size:11px;padding:3px 10px;border-radius:20px;
+    }
+    .h-right{display:flex;align-items:center;gap:10px}
+    .h-time{color:var(--text-muted);font-size:12px}
+    .btn-sm{
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      color:var(--text-2);
+      border-radius:8px;padding:7px 14px;
+      font-size:13px;cursor:pointer;
+      transition:all .2s;
+      display:flex;align-items:center;gap:6px;
+    }
+    .btn-sm:hover{background:var(--bg-card-h);border-color:var(--border-l);color:var(--text)}
+    .btn-sm svg{flex-shrink:0}
+
+    /* ── SUMMARY BAR ───────────────────────────────── */
+    #summary-bar{
+      display:flex;gap:14px;
+      padding:18px 32px;
+      overflow-x:auto;
+      scrollbar-width:none;
+    }
+    #summary-bar::-webkit-scrollbar{display:none}
+    .s-stat{
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:10px;
+      padding:13px 18px;
+      white-space:nowrap;flex-shrink:0;
+    }
+    .s-stat .lbl{color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px}
+    .s-stat .val{font-size:22px;font-weight:700;color:var(--text);margin-top:2px}
+    .s-stat.c-red .val{color:var(--red)}
+    .s-stat.c-yellow .val{color:var(--yellow)}
+    .s-stat.c-green .val{color:var(--green)}
+
+    /* ── PROJECTS GRID ─────────────────────────────── */
+    #projects-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(340px,1fr));
+      gap:18px;
+      padding:6px 32px 48px;
+    }
+
+    /* ── PROJECT CARD ──────────────────────────────── */
+    .p-card{
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:22px;
+      cursor:pointer;
+      transition:transform .22s,box-shadow .22s,border-color .22s;
+      position:relative;overflow:hidden;
+    }
+    .p-card::before{
+      content:'';
+      position:absolute;top:0;left:0;right:0;height:3px;
+      border-radius:14px 14px 0 0;
+      opacity:.6;transition:opacity .2s;
+    }
+    .p-card.h-green::before{background:var(--green)}
+    .p-card.h-yellow::before{background:var(--yellow)}
+    .p-card.h-red::before{background:var(--red)}
+    .p-card:hover{
+      border-color:var(--border-l);
+      transform:translateY(-3px);
+      box-shadow:0 16px 48px rgba(0,0,0,.45);
+    }
+    .p-card:hover::before{opacity:1}
+
+    .c-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:12px}
+    .c-name{font-size:14px;font-weight:600;color:var(--text);line-height:1.35}
+    .c-emoji{font-size:20px;flex-shrink:0;margin-top:1px}
+
+    .prog-section{margin-bottom:18px}
+    .prog-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+    .prog-lbl{font-size:11px;color:var(--text-muted)}
+    .prog-pct{font-size:22px;font-weight:700;color:var(--text)}
+    .prog-bar{height:5px;background:var(--bg-secondary);border-radius:3px;overflow:hidden}
+    .prog-fill{height:100%;border-radius:3px;transition:width .7s ease}
+    .p-card.h-green .prog-fill{background:linear-gradient(90deg,#059669,var(--green))}
+    .p-card.h-yellow .prog-fill{background:linear-gradient(90deg,#d97706,var(--yellow))}
+    .p-card.h-red   .prog-fill{background:linear-gradient(90deg,#dc2626,var(--red))}
+
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .st{background:var(--bg-secondary);border-radius:8px;padding:9px 11px}
+    .st .sl{font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);margin-bottom:3px}
+    .st .sv{font-size:17px;font-weight:700;color:var(--text)}
+    .st.red   .sv{color:var(--red)}
+    .st.yellow .sv{color:var(--yellow)}
+    .st.green  .sv{color:var(--green)}
+
+    .c-foot{
+      margin-top:14px;padding-top:12px;
+      border-top:1px solid var(--border);
+      display:flex;justify-content:space-between;align-items:center;
+    }
+    .c-foot-lbl{font-size:11px;color:var(--text-muted)}
+    .c-foot-hint{font-size:11px;color:var(--accent-l)}
+
+    /* ── LOADING OVERLAY ───────────────────────────── */
+    #loading-overlay{
+      position:fixed;inset:0;
+      background:rgba(10,11,15,.82);
+      backdrop-filter:blur(5px);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      z-index:1000;gap:18px;
+    }
+    .spinner{
+      width:42px;height:42px;
+      border:3px solid var(--border);
+      border-top-color:var(--accent);
+      border-radius:50%;
+      animation:spin .7s linear infinite;
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+    #loading-text{color:var(--text-2);font-size:13px}
+
+    /* ── MODAL ─────────────────────────────────────── */
+    #modal-overlay{
+      position:fixed;inset:0;
+      background:rgba(10,11,15,.72);
+      backdrop-filter:blur(5px);
+      display:flex;align-items:center;justify-content:center;
+      z-index:500;padding:24px;
+      animation:fadeIn .2s ease;
+    }
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    #modal{
+      background:var(--bg-card);
+      border:1px solid var(--border-l);
+      border-radius:16px;
+      width:100%;max-width:700px;
+      max-height:82vh;
+      display:flex;flex-direction:column;overflow:hidden;
+      box-shadow:0 28px 80px rgba(0,0,0,.65);
+      animation:slideUp .25s ease;
+    }
+    @keyframes slideUp{from{transform:translateY(12px);opacity:0}to{transform:translateY(0);opacity:1}}
+    .m-head{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:18px 22px;
+      border-bottom:1px solid var(--border);
+      flex-shrink:0;
+    }
+    .m-head h2{font-size:15px;font-weight:600}
+    .m-close{
+      background:var(--bg-secondary);border:1px solid var(--border);
+      color:var(--text-2);border-radius:6px;
+      width:28px;height:28px;font-size:13px;
+      cursor:pointer;transition:all .2s;
+      display:flex;align-items:center;justify-content:center;
+    }
+    .m-close:hover{background:var(--bg-card-h);color:var(--text)}
+    #modal-body{overflow-y:auto;padding:22px;flex:1}
+    .m-section{margin-bottom:26px}
+    .m-section:last-child{margin-bottom:0}
+    .m-sec-title{
+      font-size:11px;text-transform:uppercase;letter-spacing:.5px;
+      color:var(--text-muted);margin-bottom:10px;
+      display:flex;align-items:center;gap:8px;
+    }
+    .m-cnt{
+      background:var(--bg-secondary);border-radius:10px;
+      padding:2px 8px;font-size:11px;color:var(--text-2);
+    }
+    .task-list{display:flex;flex-direction:column;gap:7px}
+    .t-item{
+      background:var(--bg-secondary);border:1px solid var(--border);
+      border-radius:8px;padding:11px 13px;
+      display:flex;align-items:center;gap:11px;
+    }
+    .t-item.overdue{border-color:var(--red-bdr);background:var(--red-bg)}
+    .t-item.at-risk{border-color:var(--yellow-bdr);background:var(--yellow-bg)}
+    .t-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+    .t-item.overdue .t-dot{background:var(--red)}
+    .t-item.at-risk  .t-dot{background:var(--yellow)}
+    .t-info{flex:1;min-width:0}
+    .t-name{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+    .t-meta{font-size:11px;color:var(--text-muted);display:flex;flex-wrap:wrap;gap:8px}
+    .t-date{flex-shrink:0;text-align:right}
+    .t-date-val{font-size:12px;font-weight:600}
+    .t-item.overdue .t-date-val{color:var(--red)}
+    .t-item.at-risk  .t-date-val{color:var(--yellow)}
+    .t-date-rel{font-size:10px;color:var(--text-muted);margin-top:1px}
+    .empty{text-align:center;padding:24px;color:var(--text-muted);font-size:13px}
+
+    /* ── ERROR TOAST ───────────────────────────────── */
+    #err-toast{
+      position:fixed;bottom:24px;right:24px;
+      background:var(--red-bg);
+      border:1px solid var(--red-bdr);
+      color:var(--text);
+      border-radius:10px;padding:13px 18px;
+      font-size:13px;z-index:2000;
+      max-width:380px;line-height:1.4;
+      animation:slideIn .3s ease;
+    }
+    @keyframes slideIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+    /* ── RESPONSIVE ────────────────────────────────── */
+    @media(max-width:700px){
+      header{padding:12px 16px}
+      #summary-bar{padding:12px 16px}
+      #projects-grid{padding:6px 16px 36px;grid-template-columns:1fr}
+      .setup-card{padding:36px 24px}
+      .h-time,.h-badge{display:none}
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══ SETUP SCREEN ═══════════════════════════════════════════ -->
+<section id="setup-screen">
+  <div class="setup-card">
+    <div class="brand">◈ Vinsow <span>/ Dashboard</span></div>
+    <h1>Conectar a ClickUp</h1>
+    <p>Ingresa tu API Token personal para acceder al espacio <strong>Servicio</strong></p>
+    <div class="input-wrap">
+      <input class="field" type="password" id="token-input"
+        placeholder="pk_xxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off" spellcheck="false" />
+      <button class="btn-primary" id="connect-btn">Conectar y cargar proyectos</button>
+    </div>
+    <p class="hint">🔒 Tu token se guarda solo en tu navegador (localStorage) y nunca sale de él.</p>
+  </div>
+</section>
+
+<!-- ═══ DASHBOARD SCREEN ════════════════════════════════════════ -->
+<section id="dashboard-screen" class="hidden">
+  <header>
+    <div class="h-left">
+      <span class="h-logo">◈ Vinsow</span>
+      <span class="h-badge">Espacio: Servicio</span>
+    </div>
+    <div class="h-right">
+      <span class="h-time" id="last-updated"></span>
+      <button class="btn-sm" id="refresh-btn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M1 4v6h6"/><path d="M23 20v-6h-6"/>
+          <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15"/>
+        </svg>
+        Actualizar
+      </button>
+      <button class="btn-sm" id="logout-btn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+        Salir
+      </button>
+    </div>
+  </header>
+  <div id="summary-bar"></div>
+  <div id="projects-grid"></div>
+</section>
+
+<!-- ═══ LOADING OVERLAY ════════════════════════════════════════ -->
+<div id="loading-overlay" class="hidden">
+  <div class="spinner"></div>
+  <p id="loading-text">Conectando a ClickUp…</p>
+</div>
+
+<!-- ═══ MODAL ══════════════════════════════════════════════════ -->
+<div id="modal-overlay" class="hidden">
+  <div id="modal">
+    <div class="m-head">
+      <h2 id="modal-title">Detalle del proyecto</h2>
+      <button class="m-close" id="modal-close" aria-label="Cerrar">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- ═══ ERROR TOAST ════════════════════════════════════════════ -->
+<div id="err-toast" class="hidden"></div>
+
+<script>
+// ── Config ───────────────────────────────────────────────────────
+const BASE           = 'https://api.clickup.com/api/v2';
+const WORKSPACE_NAME = 'Vinsow';
+const SPACE_NAME     = 'Servicio';
+const WEEK_MS        = 7 * 24 * 60 * 60 * 1000;
+
+// ── State ────────────────────────────────────────────────────────
+let token = localStorage.getItem('clickup_token') || '';
+let projectsData = [];
+
+// ── DOM refs ─────────────────────────────────────────────────────
+const $setup       = document.getElementById('setup-screen');
+const $dash        = document.getElementById('dashboard-screen');
+const $tokenInput  = document.getElementById('token-input');
+const $connectBtn  = document.getElementById('connect-btn');
+const $refreshBtn  = document.getElementById('refresh-btn');
+const $logoutBtn   = document.getElementById('logout-btn');
+const $lastUpdated = document.getElementById('last-updated');
+const $summaryBar  = document.getElementById('summary-bar');
+const $grid        = document.getElementById('projects-grid');
+const $loading     = document.getElementById('loading-overlay');
+const $loadText    = document.getElementById('loading-text');
+const $modalOvl    = document.getElementById('modal-overlay');
+const $modalTitle  = document.getElementById('modal-title');
+const $modalBody   = document.getElementById('modal-body');
+const $modalClose  = document.getElementById('modal-close');
+const $errToast    = document.getElementById('err-toast');
+
+// ── Helpers ───────────────────────────────────────────────────────
+const show = el => el.classList.remove('hidden');
+const hide = el => el.classList.add('hidden');
+const esc  = s  => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+let errTimer;
+function showError(msg) {
+  $errToast.innerHTML = `⚠&nbsp; ${esc(msg)}`;
+  show($errToast);
+  clearTimeout(errTimer);
+  errTimer = setTimeout(() => hide($errToast), 7000);
+}
+
+function setLoading(txt) {
+  $loadText.textContent = txt;
+  show($loading);
+}
+
+function fmtDate(tsMs) {
+  if (!tsMs) return '—';
+  return new Date(Number(tsMs)).toLocaleDateString('es-MX', { day:'2-digit', month:'short', year:'numeric' });
+}
+
+function relDate(tsMs) {
+  const diff = Number(tsMs) - Date.now();
+  const days = Math.round(diff / 86400000);
+  if (days < 0)  return `hace ${Math.abs(days)}d`;
+  if (days === 0) return 'hoy';
+  if (days === 1) return 'mañana';
+  return `en ${days}d`;
+}
+
+// ── API layer ─────────────────────────────────────────────────────
+async function api(path) {
+  const res = await fetch(BASE + path, { headers: { 'Authorization': token } });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.err || body.message || `Error HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+// Fetches ALL pages for a list (ClickUp paginates at 100 tasks)
+async function fetchAllTasks(listId) {
+  const all = [];
+  let page  = 0;
+  while (true) {
+    const url  = `/list/${listId}/task?include_closed=true&subtasks=true&page=${page}`;
+    const data = await api(url);
+    const tasks = data.tasks || [];
+    all.push(...tasks);
+    // last_page: false  → more pages exist; true/undefined → done
+    if (tasks.length === 0 || data.last_page !== false) break;
+    page++;
+    if (page > 30) break; // safety cap
+  }
+  return all;
+}
+
+// ── Metrics ───────────────────────────────────────────────────────
+function isDone(task) {
+  return task.status?.type === 'closed';
+}
+
+function buildProject(folder, tasks) {
+  const now      = Date.now();
+  const weekAgo  = now - WEEK_MS;
+  const weekFwd  = now + WEEK_MS;
+
+  const completed = [];
+  const overdue   = [];
+  const atRisk    = [];
+  const onTrack   = [];
+  let   velocity  = 0;
+
+  for (const t of tasks) {
+    const done   = isDone(t);
+    const due    = t.due_date   ? Number(t.due_date)   : null;
+    const closed = t.date_closed ? Number(t.date_closed) : null;
+
+    if (done) {
+      completed.push(t);
+      if (closed && closed >= weekAgo) velocity++;
+    } else {
+      if (due) {
+        if      (due < now)   overdue.push(t);
+        else if (due <= weekFwd) atRisk.push(t);
+        else                  onTrack.push(t);
+      } else {
+        onTrack.push(t);
+      }
+    }
+  }
+
+  const total    = tasks.length;
+  const progress = total > 0 ? Math.round((completed.length / total) * 100) : 0;
+
+  let health;
+  if (overdue.length > 0) {
+    health = { emoji:'🔴', label:'Crítico',     cls:'h-red'    };
+  } else if (atRisk.length > 0) {
+    health = { emoji:'🟡', label:'En riesgo',   cls:'h-yellow' };
+  } else if (progress > 70) {
+    health = { emoji:'🟢', label:'Saludable',   cls:'h-green'  };
+  } else {
+    health = { emoji:'🟡', label:'En progreso', cls:'h-yellow' };
+  }
+
+  return { id:folder.id, name:folder.name, total, completedCount:completed.length,
+           overdue, atRisk, onTrack, progress, velocity, health };
+}
+
+// ── Main load ─────────────────────────────────────────────────────
+async function loadDashboard() {
+  setLoading('Conectando a ClickUp…');
+  $grid.innerHTML       = '';
+  $summaryBar.innerHTML = '';
+
+  try {
+    // 1 · Workspace
+    setLoading('Buscando workspace…');
+    const { teams } = await api('/team');
+    const team = teams.find(t => t.name.toLowerCase() === WORKSPACE_NAME.toLowerCase());
+    if (!team) throw new Error(`No se encontró el workspace "${WORKSPACE_NAME}". Verifica que el token sea correcto.`);
+
+    // 2 · Space
+    setLoading('Buscando espacio "Servicio"…');
+    const { spaces } = await api(`/team/${team.id}/space`);
+    const space = spaces.find(s => s.name.toLowerCase() === SPACE_NAME.toLowerCase());
+    if (!space) throw new Error(`No se encontró el espacio "${SPACE_NAME}" en el workspace "${WORKSPACE_NAME}".`);
+
+    // 3 · Folders (= projects)
+    setLoading('Cargando proyectos…');
+    const { folders } = await api(`/space/${space.id}/folder`);
+    if (!folders || !folders.length) {
+      $grid.innerHTML = '<div class="empty" style="grid-column:1/-1;padding:56px">Sin proyectos en el espacio Servicio.</div>';
+      renderSummary([]);
+      hide($loading);
+      return;
+    }
+
+    // 4 · Lists per folder (parallel)
+    setLoading(`Cargando listas de ${folders.length} proyectos…`);
+    const folderLists = await Promise.all(
+      folders.map(f =>
+        api(`/folder/${f.id}/list`)
+          .then(d => ({ folder: f, lists: d.lists || [] }))
+      )
+    );
+
+    // 5 · Tasks per list (batched parallel, 8 at a time to avoid 429)
+    const entries = folderLists.flatMap(fl => fl.lists.map(l => ({ folder: fl.folder, list: l })));
+    const BATCH   = 8;
+    const taskMap = {};
+
+    for (let i = 0; i < entries.length; i += BATCH) {
+      const slice = entries.slice(i, i + BATCH);
+      setLoading(`Cargando tareas… ${Math.min(i + BATCH, entries.length)} / ${entries.length} listas`);
+      const results = await Promise.all(
+        slice.map(e =>
+          fetchAllTasks(e.list.id)
+            .then(tasks => ({ id: e.list.id, tasks }))
+            .catch(() => ({ id: e.list.id, tasks: [] }))
+        )
+      );
+      results.forEach(r => { taskMap[r.id] = r.tasks; });
+    }
+
+    // 6 · Build project metrics
+    const projects = folderLists.map(({ folder, lists }) => {
+      const allTasks = lists.flatMap(l => taskMap[l.id] || []);
+      return buildProject(folder, allTasks);
+    });
+
+    projectsData = projects;
+
+    // 7 · Render
+    renderSummary(projects);
+    renderGrid(projects);
+    $lastUpdated.textContent = 'Actualizado: ' + new Date().toLocaleTimeString('es-MX');
+
+  } catch (err) {
+    console.error(err);
+    showError(err.message);
+  } finally {
+    hide($loading);
+  }
+}
+
+// ── Render summary bar ────────────────────────────────────────────
+function renderSummary(ps) {
+  const totalOverdue  = ps.reduce((a, p) => a + p.overdue.length, 0);
+  const totalAtRisk   = ps.reduce((a, p) => a + p.atRisk.length, 0);
+  const totalVelocity = ps.reduce((a, p) => a + p.velocity, 0);
+  const avgProg       = ps.length ? Math.round(ps.reduce((a, p) => a + p.progress, 0) / ps.length) : 0;
+  const healthy       = ps.filter(p => p.health.cls === 'h-green').length;
+
+  $summaryBar.innerHTML = `
+    <div class="s-stat">
+      <div class="lbl">Proyectos</div>
+      <div class="val">${ps.length}</div>
+    </div>
+    <div class="s-stat">
+      <div class="lbl">Avance promedio</div>
+      <div class="val">${avgProg}%</div>
+    </div>
+    <div class="s-stat ${totalOverdue > 0 ? 'c-red' : ''}">
+      <div class="lbl">Tareas vencidas</div>
+      <div class="val">${totalOverdue}</div>
+    </div>
+    <div class="s-stat ${totalAtRisk > 0 ? 'c-yellow' : ''}">
+      <div class="lbl">En riesgo (7d)</div>
+      <div class="val">${totalAtRisk}</div>
+    </div>
+    <div class="s-stat c-green">
+      <div class="lbl">Velocidad 7d</div>
+      <div class="val">${totalVelocity}</div>
+    </div>
+    <div class="s-stat ${healthy === ps.length && ps.length > 0 ? 'c-green' : ''}">
+      <div class="lbl">Proyectos sanos</div>
+      <div class="val">${healthy} / ${ps.length}</div>
+    </div>`;
+}
+
+// ── Render grid ───────────────────────────────────────────────────
+function renderGrid(ps) {
+  const order = { 'h-red':0, 'h-yellow':1, 'h-green':2 };
+  const sorted = [...ps].sort((a, b) => order[a.health.cls] - order[b.health.cls]);
+
+  $grid.innerHTML = sorted.map(p => `
+    <div class="p-card ${p.health.cls}" data-id="${esc(p.id)}" role="button" tabindex="0"
+         aria-label="Ver detalle de ${esc(p.name)}">
+
+      <div class="c-head">
+        <div class="c-name">${esc(p.name)}</div>
+        <div class="c-emoji" title="${esc(p.health.label)}">${p.health.emoji}</div>
+      </div>
+
+      <div class="prog-section">
+        <div class="prog-head">
+          <span class="prog-lbl">Avance general</span>
+          <span class="prog-pct">${p.progress}%</span>
+        </div>
+        <div class="prog-bar">
+          <div class="prog-fill" style="width:${p.progress}%"></div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="st red">
+          <div class="sl">Vencidas</div>
+          <div class="sv">${p.overdue.length}</div>
+        </div>
+        <div class="st yellow">
+          <div class="sl">En riesgo</div>
+          <div class="sv">${p.atRisk.length}</div>
+        </div>
+        <div class="st">
+          <div class="sl">Al día</div>
+          <div class="sv">${p.onTrack.length}</div>
+        </div>
+        <div class="st">
+          <div class="sl">Completadas</div>
+          <div class="sv">${p.completedCount}</div>
+        </div>
+        <div class="st">
+          <div class="sl">Total</div>
+          <div class="sv">${p.total}</div>
+        </div>
+        <div class="st green">
+          <div class="sl">Vel. 7d</div>
+          <div class="sv">${p.velocity}</div>
+        </div>
+      </div>
+
+      <div class="c-foot">
+        <span class="c-foot-lbl">${esc(p.health.label)}</span>
+        <span class="c-foot-hint">Ver detalle →</span>
+      </div>
+    </div>`).join('');
+
+  $grid.querySelectorAll('.p-card').forEach(card => {
+    const open = () => {
+      const proj = projectsData.find(p => p.id === card.dataset.id);
+      if (proj) openModal(proj);
+    };
+    card.addEventListener('click', open);
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') open(); });
+  });
+}
+
+// ── Modal ─────────────────────────────────────────────────────────
+function openModal(proj) {
+  $modalTitle.textContent = proj.name;
+
+  const taskHTML = (tasks, cls) => {
+    if (!tasks.length) return `<div class="empty">Sin tareas en esta categoría ✓</div>`;
+    return `<div class="task-list">${tasks.map(t => taskRow(t, cls)).join('')}</div>`;
+  };
+
+  $modalBody.innerHTML = `
+    <div class="m-section">
+      <div class="m-sec-title" style="color:var(--red)">
+        🔴 Tareas vencidas <span class="m-cnt">${proj.overdue.length}</span>
+      </div>
+      ${taskHTML(proj.overdue, 'overdue')}
+    </div>
+    <div class="m-section">
+      <div class="m-sec-title" style="color:var(--yellow)">
+        🟡 Tareas en riesgo <span class="m-cnt">${proj.atRisk.length}</span>
+      </div>
+      ${taskHTML(proj.atRisk, 'at-risk')}
+    </div>`;
+
+  show($modalOvl);
+}
+
+function taskRow(t, cls) {
+  const assignees = (t.assignees || []).map(a => a.username || a.email || a.initials || '?').join(', ') || 'Sin asignar';
+  const listName  = t.list?.name || '';
+  const dueStr    = fmtDate(t.due_date);
+  const rel       = t.due_date ? relDate(t.due_date) : '';
+
+  return `
+    <div class="t-item ${cls}">
+      <div class="t-dot"></div>
+      <div class="t-info">
+        <div class="t-name" title="${esc(t.name)}">${esc(t.name)}</div>
+        <div class="t-meta">
+          <span>👤 ${esc(assignees)}</span>
+          ${listName ? `<span>📋 ${esc(listName)}</span>` : ''}
+        </div>
+      </div>
+      <div class="t-date">
+        <div class="t-date-val">${dueStr}</div>
+        ${rel ? `<div class="t-date-rel">${rel}</div>` : ''}
+      </div>
+    </div>`;
+}
+
+// ── Events ────────────────────────────────────────────────────────
+$connectBtn.addEventListener('click', async () => {
+  const t = $tokenInput.value.trim();
+  if (!t) { showError('Ingresa tu API Token de ClickUp.'); return; }
+  token = t;
+  localStorage.setItem('clickup_token', token);
+  $connectBtn.disabled = true;
+  hide($setup);
+  show($dash);
+  await loadDashboard();
+  $connectBtn.disabled = false;
+});
+
+$tokenInput.addEventListener('keydown', e => { if (e.key === 'Enter') $connectBtn.click(); });
+
+$refreshBtn.addEventListener('click', () => loadDashboard());
+
+$logoutBtn.addEventListener('click', () => {
+  localStorage.removeItem('clickup_token');
+  token = '';
+  projectsData = [];
+  hide($dash);
+  $tokenInput.value = '';
+  $grid.innerHTML = '';
+  $summaryBar.innerHTML = '';
+  show($setup);
+});
+
+$modalClose.addEventListener('click', () => hide($modalOvl));
+$modalOvl.addEventListener('click', e => { if (e.target === $modalOvl) hide($modalOvl); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hide($modalOvl); });
+
+// ── Init ──────────────────────────────────────────────────────────
+if (token) {
+  hide($setup);
+  show($dash);
+  loadDashboard();
+}
+</script>
+</body>
+</html>
